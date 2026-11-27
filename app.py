@@ -50,8 +50,22 @@ st.markdown(
 
 @st.cache_data(show_spinner=False)
 def load_csv(file_bytes: bytes) -> pd.DataFrame:
+    """Read CSV bytes with automatic encoding and delimiter fallback."""
     from io import BytesIO
-    return pd.read_csv(BytesIO(file_bytes))
+
+    last_exc: Exception | None = None
+    for encoding in ("utf-8", "utf-8-sig", "cp1252", "latin1", "utf-16"):
+        try:
+            df = pd.read_csv(BytesIO(file_bytes), encoding=encoding)
+            if df.shape[1] == 1:
+                df_auto = pd.read_csv(BytesIO(file_bytes), encoding=encoding, sep=None, engine="python")
+                if df_auto.shape[1] > 1:
+                    return df_auto
+            return df
+        except UnicodeDecodeError as exc:
+            last_exc = exc
+            continue
+    raise ValueError(f"Unsupported file encoding: {last_exc}")
 
 
 @st.cache_data(show_spinner=False)
