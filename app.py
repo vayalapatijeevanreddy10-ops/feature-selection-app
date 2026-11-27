@@ -6,9 +6,9 @@ features carry real predictive signal using an ensemble of statistical,
 tree-based, information-theoretic, and regularized linear methods.
 """
 
-from __future__ import annotations
-
 import json
+from typing import Optional, Tuple
+
 import numpy as np
 import pandas as pd
 import plotly.express as px
@@ -53,7 +53,7 @@ def load_csv(file_bytes: bytes) -> pd.DataFrame:
     """Read CSV bytes with automatic encoding and delimiter fallback."""
     from io import BytesIO
 
-    last_exc: Exception | None = None
+    last_exc: Optional[Exception] = None
     for encoding in ("utf-8", "utf-8-sig", "cp1252", "latin1", "utf-16"):
         try:
             df = pd.read_csv(BytesIO(file_bytes), encoding=encoding)
@@ -70,10 +70,10 @@ def load_csv(file_bytes: bytes) -> pd.DataFrame:
 
 @st.cache_data(show_spinner=False)
 def cached_importance(
-    df: pd.DataFrame,
+    df,
     target_col: str,
     problem_type: str,
-    excluded_cols: tuple[str, ...],
+    excluded_cols: Tuple[str, ...],
     run_permutation: bool,
 ):
     return compute_feature_importance(
@@ -103,8 +103,8 @@ def main():
             horizontal=True,
         )
 
-        df: pd.DataFrame | None = None
-        default_target: str | None = None
+        df: Optional[pd.DataFrame] = None
+        default_target: Optional[str] = None
 
         if data_source == "Upload CSV":
             uploaded = st.file_uploader("Upload your dataset (.csv)", type=["csv"])
