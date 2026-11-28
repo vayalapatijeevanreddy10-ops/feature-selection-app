@@ -53,8 +53,21 @@ def load_csv(file_bytes: bytes) -> pd.DataFrame:
     """Read CSV bytes with automatic encoding and delimiter fallback."""
     from io import BytesIO
 
+    # Sniff the BOM before falling back through codecs. UTF-16/UTF-32 bytes
+    # decode without raising under every single-byte codec (latin-1 never
+    # fails), so appending "utf-16" to a plain fallback list is unreachable
+    # and those files come back as garbage rows instead of an error.
+    if file_bytes.startswith((b"\x00\x00\xfe\xff", b"\xff\xfe\x00\x00")):
+        encodings = ("utf-32", "utf-8", "cp1252", "latin1")
+    elif file_bytes.startswith((b"\xff\xfe", b"\xfe\xff")):
+        encodings = ("utf-16", "utf-8", "cp1252", "latin1")
+    elif file_bytes.startswith(b"\xef\xbb\xbf"):
+        encodings = ("utf-8-sig", "utf-8", "cp1252", "latin1")
+    else:
+        encodings = ("utf-8", "cp1252", "latin1")
+
     last_exc: Optional[Exception] = None
-    for encoding in ("utf-8", "utf-8-sig", "cp1252", "latin1", "utf-16"):
+    for encoding in encodings:
         try:
             df = pd.read_csv(BytesIO(file_bytes), encoding=encoding)
             if df.shape[1] == 1:
@@ -267,7 +280,7 @@ def main():
             legend_title="Tier",
             margin=dict(l=10, r=20, t=50, b=20),
         )
-        st.plotly_chart(fig_bar, use_container_width=True)
+        st.plotly_chart(fig_bar, width="stretch")
 
         st.markdown("### Multi-Method Agreement Matrix")
         st.caption(
@@ -288,12 +301,12 @@ def main():
             title=f"Method-by-Method Score Breakdown (Top {top_n} Features)",
         )
         fig_heat.update_layout(height=max(320, 28 * top_n + 100), margin=dict(l=10, r=10, t=50, b=10))
-        st.plotly_chart(fig_heat, use_container_width=True)
+        st.plotly_chart(fig_heat, width="stretch")
 
         st.markdown("### Detailed Feature Scoring Table")
         st.dataframe(
             results_df,
-            use_container_width=True,
+            width="stretch",
             hide_index=True,
             column_config={
                 "Consensus Score": st.column_config.ProgressColumn(
@@ -321,7 +334,7 @@ def main():
                 title=f"Linear Correlation with `{target_col}`",
             )
             fig_tcorr.update_layout(height=max(360, 28 * len(corr_df) + 100), yaxis_title="")
-            st.plotly_chart(fig_tcorr, use_container_width=True)
+            st.plotly_chart(fig_tcorr, width="stretch")
 
         with c_right:
             top_corr_feats = results_df["Feature"].head(min(15, len(results_df))).tolist()
@@ -336,7 +349,7 @@ def main():
                     title=f"Feature-to-Feature Correlation (Top {len(top_corr_feats)})",
                 )
                 fig_fcorr.update_layout(height=max(360, 28 * len(top_corr_feats) + 100))
-                st.plotly_chart(fig_fcorr, use_container_width=True)
+                st.plotly_chart(fig_fcorr, width="stretch")
 
         st.markdown(f"### Multicollinearity Alerts (|r| ≥ {corr_thresh:.2f})")
         if collinear_df.empty:
@@ -346,7 +359,7 @@ def main():
                 f"Found **{len(collinear_df)}** redundant pair(s). Keeping both can destabilize linear models "
                 "and dilute tree feature importance."
             )
-            st.dataframe(collinear_df, use_container_width=True, hide_index=True)
+            st.dataframe(collinear_df, width="stretch", hide_index=True)
 
     # ==================== TAB 3: DATA AUDIT ====================
     with tab_audit:
@@ -375,7 +388,7 @@ def main():
             st.success("No constant, high-missing, or ID-like columns detected.")
 
         st.markdown("### Data Preview (First 100 Rows)")
-        st.dataframe(df.head(100), use_container_width=True)
+        st.dataframe(df.head(100), width="stretch")
 
     # ==================== TAB 4: VALIDATE & EXPORT ====================
     with tab_export:
@@ -449,7 +462,7 @@ def main():
                 data=filtered_df.to_csv(index=False).encode("utf-8"),
                 file_name=f"selected_features_{target_col}.csv",
                 mime="text/csv",
-                use_container_width=True,
+                width="stretch",
             )
 
         with ex2:
@@ -458,7 +471,7 @@ def main():
                 data=results_df.to_csv(index=False).encode("utf-8"),
                 file_name=f"feature_importance_{target_col}.csv",
                 mime="text/csv",
-                use_container_width=True,
+                width="stretch",
             )
 
         st.markdown("### Copyable Python Code for Model Building")
