@@ -25,7 +25,7 @@ from feature_selector import (
 from sample_data import get_sample_dataset
 
 st.set_page_config(
-    page_title="ML Feature Selection Studio",
+    page_title="Insight Engine",
     page_icon="🎯",
     layout="wide",
     initial_sidebar_state="expanded",
@@ -99,7 +99,7 @@ def cached_importance(
 
 
 def main():
-    st.title("🎯 Input Feature Selection Studio")
+    st.title("🎯 Insight Engine")
     st.caption(
         "Identify which columns in your CSV truly matter for predicting your target variable "
         "before training your Machine Learning model."

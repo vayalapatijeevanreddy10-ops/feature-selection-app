@@ -1,4 +1,4 @@
-# Input Feature Selection Studio
+# Insight Engine
 
 An interactive Machine Learning tool to identify which input columns in a CSV dataset are truly important for predicting a target variable.
 
