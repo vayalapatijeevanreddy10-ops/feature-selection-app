@@ -421,8 +421,17 @@ def evaluate_subset_cv(
     pipe_all = Pipeline([("scaler", StandardScaler()), ("model", model)])
     pipe_sel = Pipeline([("scaler", StandardScaler()), ("model", model)])
 
-    scores_all = cross_val_score(pipe_all, X_all, y, cv=folds, scoring=scoring, n_jobs=-1)
-    scores_sel = cross_val_score(pipe_sel, X_sel, y, cv=folds, scoring=scoring, n_jobs=-1)
+    # n_jobs=1 here is deliberate. n_jobs=-1 makes joblib launch `folds`
+    # separate loky worker *processes*, each importing its own pandas and
+    # sklearn (~150MB apiece), and the RandomForest below also asks for
+    # n_jobs=-1 threads inside every worker. On Streamlit Community Cloud's
+    # small containers that spike gets the app SIGKILLed, which surfaces as
+    # the full-page "Oh no. Error running app." — an exception no
+    # `except Exception` in app.py can catch. The benchmarked datasets are
+    # tiny, so serial folds cost well under a second while the forest still
+    # gets thread parallelism from its own n_jobs.
+    scores_all = cross_val_score(pipe_all, X_all, y, cv=folds, scoring=scoring, n_jobs=1)
+    scores_sel = cross_val_score(pipe_sel, X_sel, y, cv=folds, scoring=scoring, n_jobs=1)
 
     all_mean = float(np.mean(scores_all))
     sel_mean = float(np.mean(scores_sel))
